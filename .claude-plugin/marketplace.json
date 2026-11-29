@@ -7,6 +7,11 @@
       "name": "morpheus",
       "source": "./atlas/morpheus",
       "description": "Org memory for coding agents: dream and remember"
+    },
+    {
+      "name": "principles",
+      "source": "./atlas/principles",
+      "description": "pstack's 24 engineering principles as skills, with my edits"
     }
   ]
 }
