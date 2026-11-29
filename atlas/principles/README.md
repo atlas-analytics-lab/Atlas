@@ -19,4 +19,11 @@ The edits are mine. pstack's authors have not reviewed them.
 
 ## Differences from upstream
 
-All 24 skills are pstack's text at the commit above.
+Upstream later cut the main rule out of five skills, leaving text that no longer stands on
+its own ([#571](https://github.com/cursor/plugins/pull/571),
+[#634](https://github.com/cursor/plugins/pull/634)). Those five are back to pstack's text
+from just before the cut:
+
+- Encode Lessons in Structure, Exhaust the Design Space, Guard the Context Window, Laziness
+  Protocol: as at `08bd59b3^`.
+- Migrate Callers Then Delete Legacy APIs: as at `99743e9c^`.
