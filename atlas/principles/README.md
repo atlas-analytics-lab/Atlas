@@ -46,4 +46,4 @@ Twelve skills carry my own edits on top of that:
 - Encode Lessons in Structure: enforce boundaries with hooks or deny rules; lessons become
   roles and skills.
 
-The other ten are pstack's text unchanged.
+The other eleven are pstack's text unchanged.
