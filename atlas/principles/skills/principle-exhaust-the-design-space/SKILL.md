@@ -10,6 +10,8 @@ When a novel interaction or architectural decision has no established precedent,
 
 **The rule.** When the right answer is not obvious, build 2-3 competing prototypes or sketches. Compare them side by side. Only then commit. Design it twice is this rule by another name. A second flavor of the first shape does not count.
 
+**Show it, don't describe it.** Present each option as something to look at, not a text plan: an HTML page of the design, a diagram, or dummy outputs in the real formats, marked DUMMY. In an interactive session, publish it in a review tool such as [Lavish](https://github.com/kunchenguid/lavish-axi) so the human can annotate it. For an experiment, the dummy outputs become the golden example: write the schemas they pass and a checker, and the real outputs must pass the same gate.
+
 **When it applies:**
 - Novel UI interactions (no prior art in the codebase)
 - Architectural choices with multiple viable approaches

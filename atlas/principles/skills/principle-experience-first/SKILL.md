@@ -10,7 +10,7 @@ When implementation convenience conflicts with user delight, choose delight.
 
 - Every feature, control, and option must be justified
 - Ship less, ship better (polished experience with three features beats rough one with ten)
-- Prototype before committing (design decisions are cheaper in throwaway HTML than production code)
+- Prototype before committing, and show the prototype rather than a text plan (design decisions are cheaper in throwaway HTML than production code; see [Exhaust the Design Space](../principle-exhaust-the-design-space/SKILL.md))
 - Get the details right (transitions, alignment, spacing, feedback, error states)
 - Tighten the core loop (every feature should serve the central workflow or get out of the way)
 

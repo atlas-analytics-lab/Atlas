@@ -10,4 +10,6 @@ Get the data shape right before writing logic. Define core types early, trace ev
 
 Before sharing state between actors, ask what happens if another actor modifies it concurrently. If the answer is not "nothing", isolate.
 
+Design first, then execute. Spend the effort on the design and on managing complexity: check its assumptions before building, so the build runs in long stretches with few human interventions. Discount implementation time. Estimates based on how fast a human types overstate it, so never trade a better design for a shorter build.
+
 Scaffold first. Whatever helps every later phase (CI, tests, shared types) goes first, after removing dead code. Keep commits small and single-purpose.

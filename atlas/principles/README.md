@@ -27,3 +27,23 @@ from just before the cut:
 - Encode Lessons in Structure, Exhaust the Design Space, Guard the Context Window, Laziness
   Protocol: as at `08bd59b3^`.
 - Migrate Callers Then Delete Legacy APIs: as at `99743e9c^`.
+
+Twelve skills carry my own edits on top of that:
+
+- Laziness Protocol: fewer concepts first, then the smaller diff.
+- Foundational Thinking: design first, then execute in long stretches; discount build time.
+- Subtract Before You Add: complexity only when it adds robustness; explicit beats implicit.
+- Minimize Reader Load: "simplify" means fewer variants, with steps for unifying diverging
+  parts; concise docs.
+- Model the Domain: don't unify things that only look alike.
+- Experience First, Exhaust the Design Space: show a design as a visual prototype or dummy
+  outputs, not a text plan.
+- Prove It Works: agent-written docs, tests and reports are not evidence; a check proves
+  itself.
+- Fix Root Causes: fail fast, with a log line that says why.
+- Guard the Context Window: build the full context, then hand out briefs that carry it.
+- Never Block on the Human: stop only at a security or permission boundary.
+- Encode Lessons in Structure: enforce boundaries with hooks or deny rules; lessons become
+  roles and skills.
+
+The other ten are pstack's text unchanged.
