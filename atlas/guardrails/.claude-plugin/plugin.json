@@ -1,0 +1,4 @@
+{
+  "name": "guardrails",
+  "description": "PreToolUse Bash hooks: no-verify blocks git commit, push and merge that skip the git hooks; merge-on-red blocks gh pr merge unless every check passed"
+}
