@@ -12,6 +12,11 @@
       "name": "principles",
       "source": "./atlas/principles",
       "description": "pstack's 24 engineering principles as skills, with my edits"
+    },
+    {
+      "name": "guardrails",
+      "source": "./atlas/guardrails",
+      "description": "Bash hooks that stop agents skipping git hooks or merging on red checks"
     }
   ]
 }
