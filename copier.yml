@@ -1,0 +1,5 @@
+# Copier reads its settings from the repo root, so this file points it at the one template here.
+# The questions live next to the template, in templates/python/copier.yml.
+_subdirectory: templates/python/template
+---
+!include templates/python/copier.yml
