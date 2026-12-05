@@ -31,6 +31,10 @@ atlas/
 check.sh                    checks the catalog against the plugins
 ```
 
+`templates/` holds project templates, not plugins: [`templates/python/`](templates/python/) is a
+[copier](https://copier.readthedocs.io) template for a new Python project, and the root
+`copier.yml` points copier at it.
+
 A plugin with one skill can keep its `SKILL.md` at the plugin root instead of under `skills/`.
 Hook and server commands name the plugin's own files with `${CLAUDE_PLUGIN_ROOT}`.
 

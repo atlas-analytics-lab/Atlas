@@ -1,0 +1,22 @@
+# {{ project_name }}
+{% if description %}
+{{ description }}
+{% endif %}
+## Setup
+
+```bash
+uv sync                          # env in .venv, writes uv.lock: commit it
+uv run pre-commit install        # once per clone: the checks as commit and push hooks
+```
+
+## Checks
+
+```bash
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+uv run pyright
+```
+
+Made from the [Atlas Python template](https://github.com/atlas-analytics-lab/Atlas/tree/main/templates/python).
+`uvx copier update --vcs-ref main --defaults` pulls later template changes in.

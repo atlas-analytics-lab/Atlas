@@ -1,0 +1,124 @@
+[project]
+name = "{{ project_name }}"
+version = "0.0.0"
+description = "{{ description }}"
+readme = "README.md"
+requires-python = ">={{ python_version }}"
+classifiers = ["Private :: Do Not Upload"]
+dependencies = []
+
+[dependency-groups]
+dev = [
+{%- if design_checks %}
+    "atlas-checks @ git+https://github.com/atlas-analytics-lab/Atlas#subdirectory=checks",
+{%- endif %}
+    "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
+    "pytest>=8",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.1",
+]
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.uv]
+package = true
+default-groups = ["dev"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["{{ package_name }}"]
+
+[tool.coverage.report]
+fail_under = {{ coverage_floor }}
+
+[tool.ruff]
+line-length = 120
+target-version = "py{{ python_version | replace('.', '') }}"
+
+[tool.ruff.lint]
+select = [
+    "E", # pycodestyle
+    "W",
+    "F", # unused imports, undefined names
+    "I", # import sorting
+    "UP", # pyupgrade
+    "B", # flake8: bugs and mutable defaults, simplify, annotations, security, returns, pathlib, logging, print
+    "SIM",
+    "ANN",
+    "S",
+    "RET",
+    "PTH",
+    "G",
+    "LOG",
+    "T20",
+    "TID251", # the banned APIs below, in src/
+    "C90", # complexity
+    "PLC0415", # imports at the top of the module
+    "ERA001", # no commented-out code
+    "D100", # every module in src/ has a docstring
+    "D104",
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# A namedtuple is built and unpacked by position, so a new or reordered field silently changes what callers get.
+"collections.namedtuple".msg = "use a frozen dataclass constructed by keyword"
+"typing.NamedTuple".msg = "use a frozen dataclass constructed by keyword"
+# To call a program, make one module its owner and exempt that module below, with a comment naming the program.
+"subprocess".msg = "run a program only through the module that owns its interface"
+# Reflection hides a renamed or moved class until it runs; a fixed table fails at import.
+"importlib".msg = "dispatch through a fixed table ({\"name\": Class}), not by reflecting over a module's names"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.ruff.lint.per-file-ignores]
+"!tests/**" = ["T20"]
+"!src/**" = ["ANN", "TID251", "S101", "S603", "S607", "PLC0415", "D100", "D104"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "{{ python_version }}"
+typeCheckingMode = "standard"
+# Standard mode plus strict mode's rules on annotations, overrides, unused and unneeded code and
+# private use, as errors. Strict mode's reportUnknown{Variable,Member,Argument}Type are left out, so
+# a library without type stubs doesn't make every call into it an error.
+reportMissingParameterType = "error"
+reportUnknownParameterType = "error"
+reportUnknownLambdaType = "error"
+reportMissingTypeArgument = "error"
+reportPossiblyUnboundVariable = "error"
+reportFunctionMemberAccess = "error"
+reportIncompatibleMethodOverride = "error"
+reportIncompatibleVariableOverride = "error"
+reportOverlappingOverload = "error"
+reportInconsistentConstructor = "error"
+reportUntypedFunctionDecorator = "error"
+reportUntypedClassDecorator = "error"
+reportUntypedBaseClass = "error"
+reportUnnecessaryCast = "error"
+reportUnnecessaryIsInstance = "error"
+reportUnnecessaryComparison = "error"
+reportUnnecessaryContains = "error"
+reportUnusedImport = "error"
+reportUnusedVariable = "error"
+reportUnusedFunction = "error"
+reportUnusedClass = "error"
+reportDuplicateImport = "error"
+reportPrivateUsage = "error"
+reportConstantRedefinition = "error"
+reportDeprecated = "error"
+reportMatchNotExhaustive = "error"
+reportSelfClsParameterName = "error"
+reportTypeCommentUsage = "error"

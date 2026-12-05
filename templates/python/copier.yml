@@ -1,0 +1,46 @@
+_min_copier_version: "9.4"
+# CLAUDE.md is a symlink to AGENTS.md: copy the link, not the file it points at.
+_preserve_symlinks: true
+
+project_name:
+  type: str
+  help: The project's name, as in pyproject.toml (e.g. chicago-streets)
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9-]*$')) %}lowercase letters, digits and dashes, starting with a letter{% endif %}
+
+package_name:
+  type: str
+  help: The import name, the folder under src/
+  default: "{{ project_name | replace('-', '_') }}"
+  validator: >-
+    {% if not (package_name | regex_search('^[a-z][a-z0-9_]*$')) %}a Python identifier in lowercase{% endif %}
+
+description:
+  type: str
+  help: One line for pyproject.toml and the README
+  default: ""
+
+python_version:
+  type: str
+  help: The lowest Python the project supports
+  choices:
+    - "3.12"
+    - "3.13"
+    - "3.14"
+  default: "3.12"
+
+coverage_floor:
+  type: int
+  help: pytest --cov fails below this percentage
+  default: 90
+  validator: "{% if not (0 <= coverage_floor <= 100) %}a percentage from 0 to 100{% endif %}"
+
+ci:
+  type: bool
+  help: Add .github/workflows/checks.yml, the checks and a gitleaks scan on every pull request
+  default: true
+
+design_checks:
+  type: bool
+  help: Add atlas-checks, the shared design checks, to the dev group
+  default: false
