@@ -1,0 +1,57 @@
+# The shared ruff rule set. Copy this file into a project's root and point its config at it:
+#
+#   [tool.ruff]                      # in pyproject.toml
+#   extend = "ruff-base.toml"
+#
+# ruff reads `extend` from a local path only, and resolves the globs below against this file's folder, so the
+# copy goes next to the project's pyproject.toml. A project adds or overrides settings in its own config.
+# The rules here that ruff can't express run as tests: see README.md.
+
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = [
+    "E",       # pycodestyle errors
+    "W",       # pycodestyle warnings
+    "F",       # pyflakes: unused imports, undefined names
+    "I",       # import sorting
+    "UP",      # pyupgrade: the newer syntax for the target Python
+    "B",       # bugbear: likely bugs, such as mutable defaults
+    "SIM",     # simpler forms of the same code
+    "ANN",     # type annotations on every function
+    "S",       # bandit: security, such as hard-coded secrets and shell calls
+    "RET",     # return statements
+    "PTH",     # pathlib over os.path
+    "G",       # no formatting in a logging call: pass the values as arguments
+    "LOG",     # logging misuse, such as the root logger
+    "T20",     # no print in tests (see per-file-ignores)
+    "TID251",  # the banned APIs below
+    "C90",     # complexity
+    "PLC0415", # imports at the top of the module
+    "ERA001",  # no commented-out code
+    "D100",    # every module has a docstring
+    "D104",    # every package has a docstring
+]
+
+[lint.flake8-tidy-imports.banned-api]
+# A namedtuple is built and unpacked by position, so a new or reordered field silently changes what callers get.
+"collections.namedtuple".msg = "use a frozen dataclass constructed by keyword"
+"typing.NamedTuple".msg = "use a frozen dataclass constructed by keyword"
+# To call a program, make one module its owner and exempt that module in per-file-ignores, naming the program.
+"subprocess".msg = "run a program only through the module that owns its interface"
+# Reflection hides a renamed or moved class until it runs; a fixed table fails at import.
+"importlib".msg = "dispatch through a fixed table ({\"name\": Class}), not by reflecting over a module's names"
+
+[lint.per-file-ignores]
+# print is banned in tests only: a command in src/ may print its output.
+# Code outside src/ (tests, scripts) skips the annotation, ban, assert and docstring rules.
+"!tests/**" = ["T20"]
+"!src/**" = ["ANN", "TID251", "S101", "S603", "S607", "PLC0415", "D100", "D104"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[format]
+quote-style = "double"
+indent-style = "space"

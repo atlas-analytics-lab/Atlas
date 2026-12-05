@@ -1,0 +1,38 @@
+[project]
+name = "atlas-checks"
+version = "0.1.0"
+description = "Shared code-design checks for Python projects, run as pytest tests"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pytest>=8.0"]
+
+# pytest loads every module named under pytest11 in an installed package: this is what adds the checks.
+[project.entry-points.pytest11]
+atlas_checks = "atlas_checks.plugin"
+
+[dependency-groups]
+dev = ["ruff>=0.15"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# The package runs its own checks on itself. It defines no exception classes, so it names no base exception.
+[tool.atlas-checks]
+package = "src/atlas_checks"
+disable = [
+    { rule = "todos-cite-an-issue", reason = "the rule's own code names the markers it looks for" },
+]
+
+[tool.ruff]
+extend = "ruff-base.toml"
+
+[tool.ruff.lint.extend-per-file-ignores]
+# The plugin imports the project's modules by name and runs `git ls-files`: it owns both.
+"src/atlas_checks/plugin.py" = ["TID251", "S603", "S607"]
