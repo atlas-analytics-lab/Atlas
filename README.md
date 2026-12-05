@@ -34,6 +34,10 @@ check.sh                    checks the catalog against the plugins
 A plugin with one skill can keep its `SKILL.md` at the plugin root instead of under `skills/`.
 Hook and server commands name the plugin's own files with `${CLAUDE_PLUGIN_ROOT}`.
 
+`checks/` is the one exception: it is a Python package, `atlas-checks`, not a plugin, so it sits outside
+`atlas/` and the catalog. A project adds it as a uv dev dependency to run shared code-design checks in its
+tests; [checks/README.md](checks/README.md) says how.
+
 ## Install
 
 ```bash
