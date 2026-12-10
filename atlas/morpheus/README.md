@@ -58,8 +58,8 @@ The scripts use only the Python standard library (3.11 or later) and run with `u
    - Claude Code: `ln -s /path/to/memory-org/INDEX.md ~/.claude/rules/org-memory.md`
    - OpenCode: add the path to `instructions` in `~/.config/opencode/opencode.json`, or link it
      as `~/.config/opencode/AGENTS.md` if you have no global AGENTS.md.
-4. Install the skills. In Claude Code: `/plugin install morpheus --marketplace joshuahaddad/Atlas`.
-   For OpenCode, Codex and others: `npx skills add joshuahaddad/Atlas -g`.
+4. Install the skills. In Claude Code: `/plugin install morpheus --marketplace atlas-analytics-lab/Atlas`.
+   For OpenCode, Codex and others: `npx skills add atlas-analytics-lab/Atlas -g`.
 5. Put the tier's rules in its repo: copy `example/morpheus.toml` to the tier repo's root and
    merge it by PR. The filter reads it from `origin/<base>`, so a dream branch can't change it.
 6. For each user who runs dream, ask an agent to "set up morpheus for org". The dream skill's

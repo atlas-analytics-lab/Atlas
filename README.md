@@ -37,7 +37,7 @@ Hook and server commands name the plugin's own files with `${CLAUDE_PLUGIN_ROOT}
 ## Install
 
 ```bash
-npx skills add joshuahaddad/Atlas -g                  # pick skills and harnesses
+npx skills add atlas-analytics-lab/Atlas -g                  # pick skills and harnesses
 npx skills update -g                                  # pull new versions later
 ```
 
