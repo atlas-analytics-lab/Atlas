@@ -34,7 +34,12 @@ project, and topic pages read on demand. See [CONVENTIONS.md](CONVENTIONS.md) an
     anything.
   - `scripts/check.py` checks a tier repo: `INDEX.md` under a line limit, every page linked,
     valid frontmatter.
-  - `scripts/open_pr.py` runs the tier's PR command.
+  - `scripts/branch.py` branches the tier clone for a dream or a remember, from a fresh
+    `origin/<base>`, and stops if the clone has uncommitted changes.
+  - `scripts/setup_tier.py` clones a tier repo and adds the tier's table to the user's config,
+    with the sources it finds on this machine.
+  - `scripts/open_pr.py` runs the tier's PR command. Given the filter's `manifest.json`, it
+    starts the PR body with the filter's counts.
 - `skills/remember/`: proposes one topic to a tier as a small PR, from inside a session.
 - `morpheus.toml.example`: each user's config, one table per tier: the clone, sources, an
   optional prepare command, the PR command.
@@ -53,8 +58,8 @@ The scripts use only the Python standard library (3.11 or later) and run with `u
    - Claude Code: `ln -s /path/to/memory-org/INDEX.md ~/.claude/rules/org-memory.md`
    - OpenCode: add the path to `instructions` in `~/.config/opencode/opencode.json`, or link it
      as `~/.config/opencode/AGENTS.md` if you have no global AGENTS.md.
-4. Install the skills. In Claude Code: `/plugin install morpheus --marketplace joshuahaddad/Atlas`.
-   For OpenCode, Codex and others: `npx skills add joshuahaddad/Atlas -g`.
+4. Install the skills. In Claude Code: `/plugin install morpheus --marketplace atlas-analytics-lab/Atlas`.
+   For OpenCode, Codex and others: `npx skills add atlas-analytics-lab/Atlas -g`.
 5. Put the tier's rules in its repo: copy `example/morpheus.toml` to the tier repo's root and
    merge it by PR. The filter reads it from `origin/<base>`, so a dream branch can't change it.
 6. For each user who runs dream, ask an agent to "set up morpheus for org". The dream skill's

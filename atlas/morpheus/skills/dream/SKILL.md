@@ -21,12 +21,10 @@ gate, so every change must carry evidence they can check.
    with the tier repo's own `morpheus.toml`, and take `$REPO` and `$BASE` from it. If it says
    there is no config or no such tier, follow **Set up a tier** below first. Tell the user the
    tier's `model` hint; if the model you run on doesn't fit it, stop.
-3. Make the tier clone clean and current, then branch:
-   ```bash
-   git -C "$REPO" status --porcelain     # must print nothing; else stop
-   git -C "$REPO" fetch origin
-   git -C "$REPO" switch -c "dream/$TIER-$(date +%F)" "origin/$BASE"
-   ```
+3. Branch the tier clone from a fresh `origin/$BASE`:
+   `uv run "$SKILL/scripts/branch.py" --tier "$TIER" --kind dream`. It prints the branch,
+   `dream/<tier>-<date>`. If it stops, because the clone has uncommitted changes or the branch
+   exists, tell the user what it said and stop.
 
 ## 1. Filter (before you read anything)
 
@@ -100,11 +98,10 @@ uv run "$SKILL/scripts/check.py" "$REPO"       # must print "ok"
 ## 6. Open the PR
 
 If you have nothing to propose, say so, delete the branch, and stop. Otherwise write
-`$WORK/pr.md`:
+`$WORK/pr.md`. Leave out the counts: `open_pr.py --manifest` starts the body with them (the
+sessions and memory files read, and how many the filter dropped), from `manifest.json`.
 
 ```markdown
-Dream for <tier>, <date>. Read <N> sessions and <M> memory files; the filter dropped <D>.
-
 ## Changes
 ### 1. <title>  (commit <short sha>)
 - What: <one line>
@@ -119,7 +116,8 @@ Dream for <tier>, <date>. Read <N> sessions and <M> memory files; the filter dro
 Then:
 
 ```bash
-uv run "$SKILL/scripts/open_pr.py" --tier "$TIER" --title "Dream: $TIER, $(date +%F)" --body "$WORK/pr.md"
+uv run "$SKILL/scripts/open_pr.py" --tier "$TIER" --title "Dream: $TIER, $(date +%F)" \
+  --body "$WORK/pr.md" --manifest "$WORK/manifest.json"
 ```
 
 Tell the user the PR link (or the command's output) and the top three changes. Leave `$WORK`
@@ -132,16 +130,23 @@ Run this when `--show` finds no config or no table for the tier, then go back to
 1. Ask for the tier's name and its repo URL. If a file in `~/.claude/rules/` links to a tier
    repo's `INDEX.md`, offer that checkout's `git remote get-url origin` as the URL, but don't
    clone into that checkout: agents read it, and dream needs its own clone.
-2. Clone it: `git clone <url> ~/.local/share/morpheus/<tier>`.
-3. Propose sources from what exists on this machine: `~/.claude/projects` (a `claude-jsonl`
-   and a `files` source, as in `morpheus.toml.example`) and
-   `~/.local/share/opencode/opencode.db` (`opencode-sqlite`). The user confirms the list.
-4. Ask how PRs reach the forge, and write `pr_command` from the matching example in
+2. Ask how PRs reach the forge, and write `pr_command` from the matching example in
    `$(realpath "$SKILL")/../../morpheus.toml.example`.
-5. Append the tier's table to the config (`$MORPHEUS_CONFIG`, else
-   `${XDG_CONFIG_HOME:-~/.config}/morpheus/morpheus.toml`). Never change an existing table,
-   or a file that starts with `# Ansible managed`; tell the user what to add instead.
-6. Show the user what dream would read:
+3. Show the user the table `setup_tier.py` would add. It lists the sources found on this
+   machine (Claude Code's sessions and auto memory, OpenCode's database), and changes nothing:
+   ```bash
+   uv run "$SKILL/scripts/setup_tier.py" --tier <tier> --url <url> --pr-command - --print <<'EOF'
+   <pr_command>
+   EOF
+   ```
+   The user confirms the sources. To keep only some, add `--sources <kind>,<kind>`.
+4. Run the same command without `--print`. It clones the repo to
+   `~/.local/share/morpheus/<tier>` (or reuses that clone if its origin is the URL) and appends
+   the table to the config (`$MORPHEUS_CONFIG`, else
+   `${XDG_CONFIG_HOME:-~/.config}/morpheus/morpheus.toml`). It never changes a tier's existing
+   table. If the config starts with `# Ansible managed`, it writes nothing and prints the table:
+   tell the user to add it where that file is managed.
+5. Show the user what dream would read:
    `uv run "$SKILL/scripts/filter.py" --tier <tier> --out "${XDG_CACHE_HOME:-$HOME/.cache}/morpheus/<tier>-preview"`.
 
 The tier's deny patterns and model hint live in the tier repo's `morpheus.toml`, not here. If
