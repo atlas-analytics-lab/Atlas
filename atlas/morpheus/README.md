@@ -36,6 +36,8 @@ project, and topic pages read on demand. See [CONVENTIONS.md](CONVENTIONS.md) an
     valid frontmatter.
   - `scripts/branch.py` branches the tier clone for a dream or a remember, from a fresh
     `origin/<base>`, and stops if the clone has uncommitted changes.
+  - `scripts/setup_tier.py` clones a tier repo and adds the tier's table to the user's config,
+    with the sources it finds on this machine.
   - `scripts/open_pr.py` runs the tier's PR command. Given the filter's `manifest.json`, it
     starts the PR body with the filter's counts.
 - `skills/remember/`: proposes one topic to a tier as a small PR, from inside a session.
