@@ -34,6 +34,8 @@ project, and topic pages read on demand. See [CONVENTIONS.md](CONVENTIONS.md) an
     anything.
   - `scripts/check.py` checks a tier repo: `INDEX.md` under a line limit, every page linked,
     valid frontmatter.
+  - `scripts/branch.py` branches the tier clone for a dream or a remember, from a fresh
+    `origin/<base>`, and stops if the clone has uncommitted changes.
   - `scripts/open_pr.py` runs the tier's PR command.
 - `skills/remember/`: proposes one topic to a tier as a small PR, from inside a session.
 - `morpheus.toml.example`: each user's config, one table per tier: the clone, sources, an

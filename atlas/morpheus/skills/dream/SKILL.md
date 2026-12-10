@@ -21,12 +21,10 @@ gate, so every change must carry evidence they can check.
    with the tier repo's own `morpheus.toml`, and take `$REPO` and `$BASE` from it. If it says
    there is no config or no such tier, follow **Set up a tier** below first. Tell the user the
    tier's `model` hint; if the model you run on doesn't fit it, stop.
-3. Make the tier clone clean and current, then branch:
-   ```bash
-   git -C "$REPO" status --porcelain     # must print nothing; else stop
-   git -C "$REPO" fetch origin
-   git -C "$REPO" switch -c "dream/$TIER-$(date +%F)" "origin/$BASE"
-   ```
+3. Branch the tier clone from a fresh `origin/$BASE`:
+   `uv run "$SKILL/scripts/branch.py" --tier "$TIER" --kind dream`. It prints the branch,
+   `dream/<tier>-<date>`. If it stops, because the clone has uncommitted changes or the branch
+   exists, tell the user what it said and stop.
 
 ## 1. Filter (before you read anything)
 

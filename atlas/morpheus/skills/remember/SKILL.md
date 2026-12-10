@@ -15,12 +15,10 @@ Run them with `uv run`, or `python3` (3.11+) where uv isn't installed.
    `uv run "$DREAM/scripts/filter.py" --tier "$TIER" --show` and take `$REPO` and `$BASE`
    from it; if there is no config or no such tier, follow the dream skill's **Set up a tier**.
    If the content could be read by someone the tier is not meant for, say so and stop.
-2. **Branch** from a clean, current clone:
-   ```bash
-   git -C "$REPO" status --porcelain    # must print nothing
-   git -C "$REPO" fetch origin
-   git -C "$REPO" switch -c "remember/<short-slug>" "origin/$BASE"
-   ```
+2. **Branch** from a fresh `origin/$BASE`:
+   `uv run "$DREAM/scripts/branch.py" --tier "$TIER" --kind remember --slug <short-slug>`.
+   It prints the branch, `remember/<short-slug>`. If it stops, because the clone has
+   uncommitted changes or the branch exists, tell the user what it said and stop.
 3. **Write one topic.** Never edit the repo's `morpheus.toml`. Read `INDEX.md` first. If a page already covers the topic, edit it.
    Otherwise add one page in the folder the kit's `CONVENTIONS.md` names
    (`$(realpath "$DREAM")/../../CONVENTIONS.md`), with frontmatter `name`,
