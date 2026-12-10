@@ -98,11 +98,10 @@ uv run "$SKILL/scripts/check.py" "$REPO"       # must print "ok"
 ## 6. Open the PR
 
 If you have nothing to propose, say so, delete the branch, and stop. Otherwise write
-`$WORK/pr.md`:
+`$WORK/pr.md`. Leave out the counts: `open_pr.py --manifest` starts the body with them (the
+sessions and memory files read, and how many the filter dropped), from `manifest.json`.
 
 ```markdown
-Dream for <tier>, <date>. Read <N> sessions and <M> memory files; the filter dropped <D>.
-
 ## Changes
 ### 1. <title>  (commit <short sha>)
 - What: <one line>
@@ -117,7 +116,8 @@ Dream for <tier>, <date>. Read <N> sessions and <M> memory files; the filter dro
 Then:
 
 ```bash
-uv run "$SKILL/scripts/open_pr.py" --tier "$TIER" --title "Dream: $TIER, $(date +%F)" --body "$WORK/pr.md"
+uv run "$SKILL/scripts/open_pr.py" --tier "$TIER" --title "Dream: $TIER, $(date +%F)" \
+  --body "$WORK/pr.md" --manifest "$WORK/manifest.json"
 ```
 
 Tell the user the PR link (or the command's output) and the top three changes. Leave `$WORK`
