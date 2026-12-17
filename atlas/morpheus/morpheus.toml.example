@@ -2,7 +2,7 @@
 # or point MORPHEUS_CONFIG at it. One table per tier: this machine's clone, sources and PR command.
 # Each user who runs a dream keeps their own copy; the dream skill's "Set up a tier" writes one.
 #
-# The tier's own rules (deny patterns, model hint, INDEX line limit) live in the tier repo's
+# The tier's own rules (deny patterns, model hint, INDEX line limit) live in the tier's folder, in
 # morpheus.toml, read from origin/<base>; see example/morpheus.toml. Keys set here win over the
 # tier's, except deny, which adds to the tier's patterns. Secret-shaped text (private keys,
 # common API tokens) is always dropped.
@@ -10,6 +10,9 @@
 [tiers.org]
 # A clone of the tier repo that dream and remember commit branches in. Not the checkout agents read.
 repo = "~/.local/share/morpheus/memory-org"
+# The tier's folder in the repo, when the tier is not the whole repo (such as a folder of a notes
+# vault). Pages, INDEX.md and the tier's morpheus.toml live there; PRs may change nothing outside it.
+# prefix = "Memory"
 # base = "main"               # the branch PRs target; defaults to origin's default branch
 max_age_days = 7              # transcripts older than this are skipped
 # Python regular expressions, added to the tier's. A session or file that matches one anywhere is

@@ -13,37 +13,44 @@ rejects each proposal.
 
 | Layer | Where | Written by | Read by |
 |---|---|---|---|
-| Org | a tier repo, such as `memory-org` | merged PRs only | every agent allowed that tier |
+| Org | a tier: a repo such as `memory-org`, or a folder of a larger repo | merged PRs only | every agent allowed that tier |
 | Private | another tier repo, such as `memory-private` | merged PRs only | a smaller group |
 | Project | each repo's own `AGENTS.md` and docs | that repo's PRs | sessions in that repo |
 | Scratch | each tool's own memory (Claude Code auto memory, ...) | the agent, freely | that agent, and dream |
 
-Git permissions work per repo, so each read tier is its own repo. Agents never write a tier
-repo; `dream` and `remember` open PRs, and a human merges them. Git records who changed what
-and when; a dream PR names the sessions behind each change.
+A tier is a whole repo, or one folder of a larger repo (its `prefix`), such as a `Memory/`
+folder in a notes vault, beside the notes it draws on. Git permissions work per repo, so a tier
+for a smaller group of readers needs its own repo. Agents never write a tier directly; `dream`
+and `remember` open PRs that change only the tier's folder, and a human merges them. Git
+history is the tier's log: it records who changed what and when, and each PR names the sessions
+or notes behind each change.
 
-A tier repo is plain markdown: a short `INDEX.md` loaded into every session, a page per
-project, and topic pages read on demand. See [CONVENTIONS.md](CONVENTIONS.md) and
+A tier is a wiki in plain markdown: a short `INDEX.md` loaded into every session, a page per
+project, and topic pages read on demand, linked by markdown links or `[[wikilinks]]`. Agents keep
+it with four kinds of PR: `dream:` (from recent sessions), `ingest:` (from notes the user names),
+`lint:` (the tier's health) and `remember:` (one fact). See [CONVENTIONS.md](CONVENTIONS.md) and
 [example/](example/).
 
 ## What's here
 
 - `skills/dream/`: the dream skill, and its scripts:
-  - `scripts/filter.py` copies a tier's allowed sessions and memory files into a work dir.
-    It drops any session or file that matches the tier's deny patterns, before the model sees
-    anything.
-  - `scripts/check.py` checks a tier repo: `INDEX.md` under a line limit, every page linked,
-    valid frontmatter.
+  - `scripts/filter.py` copies a tier's allowed sessions and memory files, or for an ingest the
+    notes named, into a work dir. It drops any session or file that matches the tier's deny
+    patterns, before the model sees anything.
+  - `scripts/check.py` checks a tier: `INDEX.md` under a line limit, every page linked, every
+    link resolving (out of the tier too, given the repo's root), valid frontmatter. With
+    `--title`, it checks a PR or commit title.
   - `scripts/branch.py` branches the tier clone for a dream or a remember, from a fresh
     `origin/<base>`, and stops if the clone has uncommitted changes.
   - `scripts/setup_tier.py` clones a tier repo and adds the tier's table to the user's config,
     with the sources it finds on this machine.
-  - `scripts/open_pr.py` runs the tier's PR command. Given the filter's `manifest.json`, it
-    starts the PR body with the filter's counts.
+  - `scripts/open_pr.py` runs the tier's PR command. Before it pushes, it refuses a title or
+    commit that doesn't start with the kind, and a change outside the tier's folder. Given the
+    filter's `manifest.json`, it starts the PR body with the filter's counts.
 - `skills/remember/`: proposes one topic to a tier as a small PR, from inside a session.
-- `morpheus.toml.example`: each user's config, one table per tier: the clone, sources, an
-  optional prepare command, the PR command.
-- `example/morpheus.toml`: a tier's own rules, kept in the tier repo: deny patterns, model
+- `morpheus.toml.example`: each user's config, one table per tier: the clone and the tier's
+  folder in it, sources, an optional prepare command, the PR command.
+- `example/morpheus.toml`: a tier's own rules, kept in the tier's folder: deny patterns, model
   hint, INDEX line limit. Everyone who dreams the tier gets them.
 
 The scripts use only the Python standard library (3.11 or later) and run with `uv run`, or
@@ -51,22 +58,23 @@ The scripts use only the Python standard library (3.11 or later) and run with `u
 
 ## Install
 
-1. Create a tier repo in your forge (start from `example/`) and protect its `main`, so only
-   reviewed PRs reach it. Add a secret scanner (such as `gitleaks`) to its pre-commit or CI.
+1. Create a tier repo in your forge, or a folder in a repo you have, such as a notes vault (start
+   from `example/`). Protect the repo's `main`, so only reviewed PRs reach it. Add a secret
+   scanner (such as `gitleaks`) to its pre-commit or CI.
 2. Check it out where agents can read it, and keep that checkout pulled.
-3. Load its `INDEX.md` in every session:
-   - Claude Code: `ln -s /path/to/memory-org/INDEX.md ~/.claude/rules/org-memory.md`
+3. Load the tier's `INDEX.md` in every session:
+   - Claude Code: `ln -s /path/to/repo/<prefix>/INDEX.md ~/.claude/rules/org-memory.md`
    - OpenCode: add the path to `instructions` in `~/.config/opencode/opencode.json`, or link it
      as `~/.config/opencode/AGENTS.md` if you have no global AGENTS.md.
 4. Install the skills. In Claude Code: `/plugin install morpheus --marketplace atlas-analytics-lab/Atlas`.
    For OpenCode, Codex and others: `npx skills add atlas-analytics-lab/Atlas -g`.
-5. Put the tier's rules in its repo: copy `example/morpheus.toml` to the tier repo's root and
-   merge it by PR. The filter reads it from `origin/<base>`, so a dream branch can't change it.
+5. Put the tier's rules in its folder: copy `example/morpheus.toml` there and merge it by PR. The filter reads it from `origin/<base>`, so a dream branch can't change it.
 6. For each user who runs dream, ask an agent to "set up morpheus for org". The dream skill's
    **Set up a tier** clones the repo, proposes sources and a PR command, and writes
    `~/.config/morpheus/morpheus.toml` (or `$MORPHEUS_CONFIG`). To write it by hand, start from
    `morpheus.toml.example`. Give `repo` its own clone (not the checkout agents read), with a
-   remote the PR command can push to: a fork, or a review ref.
+   remote the PR command can push to: a fork, or a review ref. Set `prefix` when the tier is a
+   folder of the repo.
 
 ## Run dream by hand
 
@@ -77,6 +85,13 @@ the tier allows:
 
 The skill filters the sessions into `~/.cache/morpheus/<tier>-<date>/`, reads only that, commits
 its changes on a `dream/<tier>-<date>` branch in the tier clone, runs `check.py`, and opens the PR.
+
+> ingest notes/reading-list.md into org
+
+> lint org
+
+An ingest reads the named notes of the tier's repo (from outside the tier's folder) through the
+same filter, and cites each in the pages it changes. A lint reads only the tier.
 
 To see what the model would get, run the filter alone:
 
