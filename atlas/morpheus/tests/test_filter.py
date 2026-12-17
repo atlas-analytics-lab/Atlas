@@ -174,6 +174,25 @@ def tier_clone(tmp_path, policy):
     return clone
 
 
+def prefix_clone(tmp_path, policy=None):
+    """A repo whose tier is its `Memory/` folder, beside the owner's notes, on a local origin, and a clone."""
+    origin, clone = tmp_path / "origin", tmp_path / "clone"
+    sh("git", "init", "-q", "-b", "trunk", str(origin))
+    (origin / "Memory").mkdir()
+    (origin / "Memory/INDEX.md").write_text("# Index\n")
+    if policy:
+        (origin / "Memory/morpheus.toml").write_text(policy)
+    (origin / "notes/reading").mkdir(parents=True)
+    (origin / "notes/reading/uv.md").write_text("uv replaces pip and venv\n")
+    (origin / "notes/reading/pay.md").write_text("payroll runs on Fridays\n")
+    (origin / "notes/reading/cover.png").write_bytes(b"\x89PNG\0\0")
+    (origin / "notes/todo.md").write_text("call the plumber\n")
+    sh("git", "add", "-A", cwd=origin)
+    sh("git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", cwd=origin)
+    sh("git", "clone", "-q", str(origin), str(clone))
+    return clone
+
+
 def config(tmp_path, table):
     p = tmp_path / "morpheus.toml"
     p.write_text(table)
@@ -206,3 +225,50 @@ def test_load_tier_errors(tmp_path):
             assert want in str(e), e
         else:
             raise AssertionError(f"{want}: should exit")
+
+
+def test_load_tier_prefix(tmp_path):
+    clone = prefix_clone(tmp_path, 'deny = ["tier-secret"]\nindex_max_lines = 30\n')
+    t = f.load_tier(config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\nprefix = "/Memory/"\n'), "org")
+    # The tier's rules come from its own folder; dir is where pages live.
+    assert t["prefix"] == "Memory" and t["dir"] == str(clone / "Memory")
+    assert t["deny"] == ["tier-secret"] and t["index_max_lines"] == 30
+    try:
+        f.load_tier(config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\nprefix = "Wiki"\n'), "org")
+    except SystemExit as e:
+        assert "no folder 'Wiki'" in str(e)
+    else:
+        raise AssertionError("a missing prefix folder should exit")
+
+
+def test_notes(tmp_path):
+    clone = prefix_clone(tmp_path)
+    tier = f.load_tier(config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\nprefix = "Memory"\ndeny = ["(?i)payroll"]\n'
+                                        f'prepare = "exit 1"\n'), "org")
+    # Notes come from origin, not the checkout; prepare and the sources are for dreams only.
+    (clone / "notes/todo.md").write_text("changed on the checkout\n")
+    m = f.run_notes(tier, tmp_path / "out", ["notes/reading/", "notes/todo.md"])
+    assert m["notes"] == ["notes/reading/uv.md", "notes/todo.md"] and m["kept"] == []
+    assert m["dropped"] == 1  # pay.md; the png is skipped, not read
+    assert (tmp_path / "out/notes/notes/reading/uv.md").read_text() == "uv replaces pip and venv\n"
+    assert (tmp_path / "out/notes/notes/todo.md").read_text() == "call the plumber\n"
+    assert not any("payroll" in p.read_text() for p in (tmp_path / "out").rglob("*.md"))
+    for paths, want in [(["Memory/INDEX.md"], "outside the tier's prefix"), (["/"], "outside the tier's prefix"),
+                        (["notes/gone.md"], "not in")]:
+        try:
+            f.run_notes(tier, tmp_path / f"out-{len(want)}", paths)
+        except SystemExit as e:
+            assert want in str(e), e
+        else:
+            raise AssertionError(f"{paths} should exit")
+
+
+def test_notes_need_a_prefix(tmp_path):
+    clone = tier_clone(tmp_path, None)
+    tier = f.load_tier(config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\n'), "org")
+    try:
+        f.run_notes(tier, tmp_path / "out", ["INDEX.md"])
+    except SystemExit as e:
+        assert "the whole repo" in str(e)
+    else:
+        raise AssertionError("a tier that is the whole repo has no notes outside it")

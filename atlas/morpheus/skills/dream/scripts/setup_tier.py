@@ -7,6 +7,7 @@
     git push fork "HEAD:$DREAM_BRANCH" && gh pr create ...
     EOF
 
+--prefix names the tier's folder when the tier is a folder of a larger repo.
 --print shows the table and changes nothing. Without it, the script clones the repo to
 ~/.local/share/morpheus/<tier> (unless that clone already has this origin) and appends the
 table. It never changes a tier's existing table, nor writes a file that starts with
@@ -44,8 +45,11 @@ def toml_str(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def table(tier, pr_command, kinds):
-    lines = [f"[tiers.{tier}]", f'repo = "{CLONES}/{tier}"', f"pr_command = {toml_str(pr_command)}"]
+def table(tier, pr_command, kinds, prefix=""):
+    lines = [f"[tiers.{tier}]", f'repo = "{CLONES}/{tier}"']
+    if prefix:
+        lines.append(f'prefix = "{prefix}"')
+    lines.append(f"pr_command = {toml_str(pr_command)}")
     for k in kinds:
         lines += ["", f"[[tiers.{tier}.sources]]", f'kind = "{k}"']
         lines += [f'{key} = "{val}"' for key, val in SOURCES[k][1].items()]
@@ -70,6 +74,7 @@ def main():
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--tier", required=True)
     ap.add_argument("--url", required=True, help="the tier repo's clone URL")
+    ap.add_argument("--prefix", default="", help="the tier's folder in the repo, when the tier is not the whole repo")
     ap.add_argument("--pr-command", required=True, help="the tier's pr_command, or - to read it from stdin")
     ap.add_argument("--sources", help=f"comma-separated kinds to use ({', '.join(SOURCES)}); default: those found here")
     ap.add_argument("--print", action="store_true", help="print the table and change nothing")
@@ -77,6 +82,9 @@ def main():
 
     if not re.fullmatch(r"[A-Za-z0-9_-]+", a.tier):
         sys.exit(f"tier name {a.tier!r}: use letters, digits, - and _ only")
+    prefix = a.prefix.strip("/")
+    if not re.fullmatch(r"[^\"\\\n]*", prefix) or ".." in prefix.split("/"):
+        sys.exit(f"prefix {a.prefix!r}: give a folder in the repo, such as Memory")
     pr_command = (sys.stdin.read() if a.pr_command == "-" else a.pr_command).strip()
     if not pr_command:
         sys.exit("pr_command is empty")
@@ -94,10 +102,10 @@ def main():
         sys.exit(f"{a.config} is not valid TOML ({e}); fix it first")
     if a.tier in tiers:
         sys.exit(f"{a.config} already has a table for tier {a.tier!r}; it is left as it is: change it by hand")
-    new = table(a.tier, pr_command, kinds)
+    new = table(a.tier, pr_command, kinds, prefix)
     # The table must read back as written, whatever the pr_command holds.
     parsed = tomllib.loads(text + "\n" + new)["tiers"][a.tier]
-    if parsed["pr_command"] != pr_command or [s["kind"] for s in parsed.get("sources", [])] != kinds:
+    if parsed["pr_command"] != pr_command or parsed.get("prefix", "") != prefix or [s["kind"] for s in parsed.get("sources", [])] != kinds:
         sys.exit("the table would not read back as given; write it by hand")
 
     managed = text.startswith(MANAGED)
