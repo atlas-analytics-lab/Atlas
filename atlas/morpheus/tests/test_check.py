@@ -100,3 +100,66 @@ def test_titles():
         r = cli("--title", title)
         assert r.returncode == code, (title, r.stdout)
     assert "must start with the kind" in cli("--title", "fix: typo").stdout
+
+
+def self_contained(tmp_path):
+    """vault(), with its tier marked self-contained, and a note outside it named like no page in it."""
+    root = vault(tmp_path)
+    (root / "Memory/morpheus.toml").write_text("self_contained = true\n")
+    (root / "notes/Outside only.md").write_text("x\n")
+    # A note outside links in: allowed, and not the tier's business.
+    (root / "notes/Reading.md").write_text("[[Memory/topics/commit-style]] [c](../Memory/topics/commit-style.md)\n")
+    return root
+
+
+def test_self_contained_rejects_links_out(tmp_path):
+    root = self_contained(tmp_path)
+    page = root / "Memory/topics/commit-style.md"
+    page.write_text(page.read_text() + "\n[[Outside only]] [gone](../../notes/gone.md)\n")
+    p = check(root / "Memory", root=root, self_contained=True)
+    assert sorted(p) == ["topics/commit-style.md: broken link [[Outside only]]",
+                         "topics/commit-style.md: link out of the tier ../../notes/gone.md",
+                         "topics/release-process.md: broken link [[notes/Release checklist]]",
+                         "topics/release-process.md: link out of the tier ../../notes/Release checklist.md"]
+    # The tier's morpheus.toml turns it on, and --root doesn't let links out.
+    r = cli(str(root / "Memory"), "--root", str(root))
+    assert r.returncode == 1 and "link out of the tier ../../notes/gone.md" in r.stdout
+
+
+def test_self_contained_passes_in_tier_links(tmp_path):
+    root = self_contained(tmp_path)
+    page = root / "Memory/topics/release-process.md"
+    page.write_text(page.read_text().replace(
+        "Sources: [[notes/Release checklist]], [the checklist](../../notes/Release%20checklist.md).",
+        "Sources: `notes/Release checklist`. See [[commit-style]], [[topics/linters]], "
+        "[style](./commit-style.md#why), [site](https://example.com), [mail](mailto:a@example.com)."))
+    r = cli(str(root / "Memory"))
+    assert (r.returncode, r.stdout) == (0, "ok\n")
+
+
+def area(tmp_path):
+    """The example tier, with a project area whose pages have no frontmatter."""
+    tier = tmp_path / "tier"
+    shutil.copytree(EXAMPLE, tier)
+    (tier / "domains/chess/lessons").mkdir(parents=True)
+    (tier / "domains/chess/AGENTS.md").write_text("How to keep this study area. [Hub](hub.md)\n")
+    (tier / "domains/chess/hub.md").write_text("```dataview\nLIST FROM \"domains/chess/lessons\"\n```\n")
+    (tier / "domains/chess/lessons/openings.md").write_text("Lesson one. [Style](../../../topics/commit-style.md)\n")
+    (tier / "INDEX.md").write_text((tier / "INDEX.md").read_text() + "- [Chess](domains/chess/AGENTS.md)\n")
+    return tier
+
+
+def test_project_area_pages_pass(tmp_path):
+    assert check(area(tmp_path)) == []
+
+
+def test_project_area_still_checks_links(tmp_path):
+    tier = area(tmp_path)
+    (tier / "domains/chess/lessons/endgames.md").write_text("[[no-such-lesson]]\n")
+    assert check(tier) == ["domains/chess/lessons/endgames.md: broken link [[no-such-lesson]]"]
+
+
+def test_project_area_agents_md_must_be_reachable(tmp_path):
+    tier = area(tmp_path)
+    (tier / "INDEX.md").write_text((tier / "INDEX.md").read_text().replace("- [Chess](domains/chess/AGENTS.md)\n", ""))
+    assert check(tier) == ["domains/chess/AGENTS.md: not linked from INDEX.md or a page it links"]

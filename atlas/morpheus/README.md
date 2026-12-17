@@ -19,7 +19,8 @@ rejects each proposal.
 | Scratch | each tool's own memory (Claude Code auto memory, ...) | the agent, freely | that agent, and dream |
 
 A tier is a whole repo, or one folder of a larger repo (its `prefix`), such as a `Memory/`
-folder in a notes vault, beside the notes it draws on. Git permissions work per repo, so a tier
+folder in a notes vault, beside the notes it draws on. A self-contained tier links nothing outside
+its folder, so the folder alone can be the repo and the rest of the vault stays out of git. Git permissions work per repo, so a tier
 for a smaller group of readers needs its own repo. Agents never write a tier directly; `dream`
 and `remember` open PRs that change only the tier's folder, and a human merges them. Git
 history is the tier's log: it records who changed what and when, and each PR names the sessions
@@ -38,8 +39,9 @@ it with four kinds of PR: `dream:` (from recent sessions), `ingest:` (from notes
     notes named, into a work dir. It drops any session or file that matches the tier's deny
     patterns, before the model sees anything.
   - `scripts/check.py` checks a tier: `INDEX.md` under a line limit, every page linked, every
-    link resolving (out of the tier too, given the repo's root), valid frontmatter. With
-    `--title`, it checks a PR or commit title.
+    link resolving (out of the tier too, given the repo's root, or never out of it when the tier
+    is self-contained), valid frontmatter outside project areas. With `--title`, it checks a PR
+    or commit title.
   - `scripts/branch.py` branches the tier clone for a dream or a remember, from a fresh
     `origin/<base>`, and stops if the clone has uncommitted changes.
   - `scripts/setup_tier.py` clones a tier repo and adds the tier's table to the user's config,
@@ -51,7 +53,8 @@ it with four kinds of PR: `dream:` (from recent sessions), `ingest:` (from notes
 - `morpheus.toml.example`: each user's config, one table per tier: the clone and the tier's
   folder in it, sources, an optional prepare command, the PR command.
 - `example/morpheus.toml`: a tier's own rules, kept in the tier's folder: deny patterns, model
-  hint, INDEX line limit. Everyone who dreams the tier gets them.
+  hint, INDEX line limit, whether the tier is self-contained. Everyone who dreams the tier gets
+  them.
 
 The scripts use only the Python standard library (3.11 or later) and run with `uv run`, or
 `python3` where uv isn't installed.
