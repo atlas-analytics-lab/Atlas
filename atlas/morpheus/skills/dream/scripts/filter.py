@@ -207,7 +207,7 @@ def run(tier, out):
     (out / "memory").mkdir(exist_ok=True)
     deny = [re.compile(p) for p in BUILTIN_DENY + tier.get("deny", [])] + [re.compile(re.escape(m)) for m in DREAM_MARKERS]
     since = time.time() - tier.get("max_age_days", 7) * 86400
-    kept, dropped = [], {}
+    kept, memory, dropped = [], [], {}
 
     def denied(raw):
         hit = next((p.pattern for p in deny if p.search(raw)), None)
@@ -221,6 +221,7 @@ def run(tier, out):
             for name, text in memory_files(src):
                 if not denied(text):
                     (out / "memory" / name).write_text(text)
+                    memory.append(name)
             continue
         gen = {"claude-jsonl": claude_sessions, "opencode-sqlite": opencode_sessions}.get(kind)
         if gen is None:
@@ -232,7 +233,7 @@ def run(tier, out):
             (out / "sessions" / f"{sid}.md").write_text(
                 f"# {sid}\ncwd: {meta.get('cwd')}\nfrom: {meta.get('start')}\nto: {meta.get('end')}\n\n{text}\n")
             kept.append({"id": sid, **meta})
-    manifest = {"kept": kept, "dropped_by_pattern": dropped}
+    manifest = {"kept": kept, "memory": memory, "dropped": sum(dropped.values()), "dropped_by_pattern": dropped}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest
 
@@ -250,8 +251,7 @@ def main():
         print(json.dumps(t, indent=2))
         return
     m = run(t, os.path.expanduser(a.out))
-    n_mem = len(os.listdir(Path(os.path.expanduser(a.out)) / "memory"))
-    print(f"kept {len(m['kept'])} sessions and {n_mem} memory files; dropped {sum(m['dropped_by_pattern'].values())}")
+    print(f"kept {len(m['kept'])} sessions and {len(m['memory'])} memory files; dropped {m['dropped']}")
 
 
 if __name__ == "__main__":

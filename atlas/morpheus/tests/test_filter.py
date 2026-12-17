@@ -63,7 +63,8 @@ def test_filter(tmp_path):
     assert sorted(s["id"] for s in m["kept"]) == ["claude-s-ok", "opencode-ses_ok"]
     assert sorted(p.name for p in (out / "sessions").iterdir()) == ["claude-s-ok.md", "opencode-ses_ok.md"]
     assert os.listdir(out / "memory") == ["-work-lantern__memory__style.md"]
-    assert sum(m["dropped_by_pattern"].values()) == 5  # s-bad, s-dream, s-dream-old, pay.md, ses_bad
+    assert m["dropped"] == sum(m["dropped_by_pattern"].values()) == 5  # s-bad, s-dream, s-dream-old, pay.md, ses_bad
+    assert m["memory"] == ["-work-lantern__memory__style.md"]
     claude = (out / "sessions/claude-s-ok.md").read_text()
     assert "prefer small PRs" in claude and "[tool Bash]" in claude and "cwd: /work/lantern" in claude
     assert "hidden" not in claude and "chars cut" in claude
