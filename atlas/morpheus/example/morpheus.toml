@@ -4,6 +4,7 @@
 
 model = "any model your org allows for org-wide data"   # a hint the skill shows; nothing enforces it
 index_max_lines = 60                                    # check.py's limit for INDEX.md
+self_contained = false                                  # true: no page may link outside the tier's folder
 # Python regular expressions. A session or file that matches one anywhere is dropped before the model runs.
 deny = [
   "/srv/finance",

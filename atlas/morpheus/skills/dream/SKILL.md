@@ -91,6 +91,9 @@ Follow the kit's `CONVENTIONS.md` (`$(realpath "$SKILL")/../../CONVENTIONS.md`).
   `reference`). For `feedback` and `project`, state the rule, then **Why:** and **How to apply:**.
 - Every page is linked from `INDEX.md` or a page it links. `INDEX.md` stays short: one line per
   link, saying when to open it. Edit an existing page before you add one.
+- In a folder with its own `AGENTS.md` (a project area), follow that file's rules for its pages.
+- In a self-contained tier (`self_contained = true` in its `morpheus.toml`), link nothing outside
+  `$DIR`.
 - Write the memory as it should read for a new agent: no session ids, no "the user corrected
   this three times", no history. Those go in the PR body.
 - Never copy a secret, token, password or private key into a page or the PR body, even as
@@ -151,7 +154,8 @@ The paths are from the repo's root. The filter copies the notes from `origin/$BA
 from there. Then orient (step 2) and, for each note, update the pages it touches, or add a page
 when nothing covers it. The rules of steps 4 and 5 hold, with one difference: a note the user
 named is their own words, so one note is enough evidence. Cite each note on the page that uses
-it, in its `Sources:` line, as a link by its path from the repo's root (`[[notes/Reading list]]`).
+it, in its `Sources:` line, as a link by its path from the repo's root (`[[notes/Reading list]]`),
+or in a self-contained tier as that path in code (`` `notes/Reading list` ``).
 A note that adds nothing to the tier is not cited; say so in the PR.
 
 Commit subjects start with `ingest:`. In `$WORK/pr.md`, list each change with the notes behind it,
