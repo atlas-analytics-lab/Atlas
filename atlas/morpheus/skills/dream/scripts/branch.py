@@ -1,9 +1,11 @@
 # /// script
 # requires-python = ">=3.11"
 # ///
-"""Branch a tier clone for a dream or a remember, from a clean, current origin/<base>.
+"""Branch a tier clone for a change, from a clean, current origin/<base>.
 
     uv run branch.py --tier org --kind dream                     # dream/org-2026-01-31
+    uv run branch.py --tier org --kind lint                      # lint/org-2026-01-31
+    uv run branch.py --tier org --kind ingest --slug reading-list  # ingest/reading-list
     uv run branch.py --tier org --kind remember --slug uv-only   # remember/uv-only
 
 Prints the branch name. Stops, changing nothing, if the clone has uncommitted changes or the
@@ -15,23 +17,26 @@ import datetime
 import subprocess
 import sys
 
+from check import KINDS
 from filter import DEFAULT_CONFIG, load_tier
+
+DATED = ("dream", "lint")  # kinds that cover the whole tier, named by date; the others need a slug
 
 
 def branch_name(tier, kind, slug=None, date=None):
-    if kind == "dream":
-        return f"dream/{tier}-{(date or datetime.date.today()).isoformat()}"
+    if kind in DATED:
+        return f"{kind}/{tier}-{(date or datetime.date.today()).isoformat()}"
     if not slug:
-        sys.exit("--kind remember needs --slug")
-    return f"remember/{slug}"
+        sys.exit(f"--kind {kind} needs --slug")
+    return f"{kind}/{slug}"
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--config", default=DEFAULT_CONFIG)
     ap.add_argument("--tier", required=True)
-    ap.add_argument("--kind", required=True, choices=["dream", "remember"])
-    ap.add_argument("--slug", help="a short name for the change; required for remember")
+    ap.add_argument("--kind", required=True, choices=KINDS)
+    ap.add_argument("--slug", help="a short name for the change; required for ingest and remember")
     a = ap.parse_args()
     t = load_tier(a.config, a.tier)
     branch = branch_name(a.tier, a.kind, a.slug)

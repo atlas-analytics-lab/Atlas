@@ -5,7 +5,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from test_filter import tier_clone
+from test_filter import prefix_clone, tier_clone
 
 SCRIPTS = Path(__file__).parents[1] / "skills/dream/scripts"
 # Quotes and $ that must reach the config as written.
@@ -99,3 +99,17 @@ def test_toml_str_round_trips():
     from setup_tier import toml_str
     for s in [PR, "echo '''x'''", "say 'hi'", 'a "b" \\ c']:
         assert tomllib.loads(f"k = {toml_str(s)}")["k"] == s
+
+
+def test_prefix(tmp_path):
+    prefix_clone(tmp_path)
+    home = home_with(tmp_path)
+    cfg = tmp_path / "morpheus.toml"
+    assert "give a folder" in setup(tmp_path, home, cfg, "--prefix", "../up", "--print").stderr
+    r = setup(tmp_path, home, cfg, "--prefix", "Memory/")
+    assert r.returncode == 0, r.stderr
+    assert tomllib.loads(cfg.read_text())["tiers"]["org"]["prefix"] == "Memory"
+    r = subprocess.run([sys.executable, str(SCRIPTS / "filter.py"), "--config", str(cfg), "--tier", "org", "--show"],
+                       capture_output=True, text=True, env=os.environ | {"HOME": str(home)})
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["dir"] == str(home / ".local/share/morpheus/org/Memory")

@@ -1,12 +1,18 @@
-# Conventions for a tier repo
+# Conventions for a tier
 
-A tier repo holds what crosses projects: people's preferences and style, how projects relate,
-and domains with no repo of their own. A project's detail stays in that project's repo.
+A tier is a wiki that agents keep and humans review: what crosses projects (people's preferences
+and style, how projects relate, domains with no repo of their own). A project's detail stays in
+that project's repo.
+
+A tier is a whole repo, or one folder of a larger repo, such as a notes vault (the tier's
+`prefix`). Paths below are from the tier's folder. The rest of the repo is the tier's sources:
+notes a human wrote, which agents read and never change.
 
 ## Layout
 
 ```
 INDEX.md               loaded into every session; short
+morpheus.toml          the tier's rules for dream: deny patterns, model hint, INDEX line limit
 projects/<name>.md     one page per project: what it is, how it relates to the others, where its repo is
 topics/<topic>.md      a preference, rule or fact that crosses projects
 domains/<name>/*.md    optional: a subject with several pages and no repo
@@ -17,7 +23,8 @@ topic pages and the project's own `AGENTS.md`. Every page must be reachable from
 
 ## INDEX.md
 
-- At most 60 lines (`check.py --max-lines` changes it). Tools load it whole into every session.
+- At most 60 lines (`index_max_lines` in `morpheus.toml` changes it). Tools load it whole into
+  every session.
 - One line per link, saying when to open the page, not what it says.
 - No frontmatter.
 
@@ -37,6 +44,8 @@ One pull request does one thing.
 **Why:** reviewers merge or reject a PR whole.
 
 **How to apply:** open a refactor as its own PR and stack the change on it.
+
+Sources: [[notes/Engineering handbook]]
 ```
 
 | `type` | For |
@@ -49,7 +58,31 @@ One pull request does one thing.
 Write each page for a new agent. Leave out history, session ids and how the fact was learned;
 those belong in the PR that added it. Never put a secret in a page.
 
+## Links
+
+Link pages with relative markdown links (`[Release process](../topics/release-process.md)`) or
+wikilinks (`[[release-process]]`, `[[topics/release-process|Release process]]`). A wikilink
+resolves as Obsidian resolves it: a path from the repo's root, else a file of that name.
+
+Every link must resolve. A page that rests on notes in the repo ends with a `Sources:` line that
+links each note by its path from the repo's root. A link out of the tier is allowed; `check.py`
+reports it when the note it names doesn't exist.
+
 ## Changes
 
-Only through pull requests, reviewed by a human: from `dream`, from `remember`, or by hand.
-Run `uv run skills/dream/scripts/check.py <repo>` before opening one.
+Only through pull requests, reviewed by a human. An agent's PR is one kind, and its title and
+every commit's subject start with it:
+
+| Kind | What it does | Made by |
+|---|---|---|
+| `dream:` | proposes what the tier should learn, fix or forget from recent agent sessions | `dream` |
+| `ingest:` | folds notes from the repo into the pages, citing them | `dream`, asked to ingest |
+| `lint:` | fixes the tier's health: contradictions, stale claims, orphans, missing links | `dream`, asked to lint |
+| `remember:` | adds one fact, rule or preference from a session | `remember` |
+
+A PR on a tier that is a folder changes files only in that folder. Git history is the tier's
+log: `git log -- <prefix>` lists every change, and each PR says where it came from.
+
+Before opening a PR, run `uv run skills/dream/scripts/check.py <tier folder> --root <repo>`
+(leave out `--root` when the tier is the whole repo). `open_pr.py` refuses a PR whose title,
+commits or files break these rules.

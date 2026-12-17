@@ -8,7 +8,11 @@ patterns anywhere in its raw text is dropped whole, so the model never sees it.
 A tier's optional `prepare` command runs first, such as to copy another user's sessions.
 
     uv run filter.py --tier org --out ~/.cache/morpheus/org-2026-01-31
+    uv run filter.py --tier org --out ~/.cache/morpheus/org-ingest --notes notes/a.md notes/b/
     uv run filter.py --tier org --show
+
+With --notes, it copies those notes of the tier's repo instead of the sources: files or folders,
+as paths from the repo's root, read from origin/<base>, never from inside the tier's prefix.
 """
 
 import argparse
@@ -43,7 +47,7 @@ def git(repo, *args):
 
 
 def load_tier(config, tier):
-    """The tier's table from the user's config, over the tier repo's own morpheus.toml on origin/<base>.
+    """The tier's table from the user's config, over the tier's own morpheus.toml (in its folder) on origin/<base>.
     The user's keys win, except deny, which adds to the tier's patterns."""
     path = os.path.expanduser(config)
     if not os.path.exists(path):
@@ -54,16 +58,22 @@ def load_tier(config, tier):
         sys.exit(f"no tier {tier!r} in {config}; tiers: {', '.join(tiers) or 'none'}; {SETUP_HINT}")
     user = tiers[tier]
     repo = os.path.expanduser(user["repo"])
+    prefix = user.get("prefix", "").strip("/")
     head = git(repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").stdout.strip()
     base = user.get("base") or head.removeprefix("origin/") or "main"
     ref = f"origin/{base}"
     # Read from origin, not the checkout, so a dream branch can't loosen its own filter.
     if git(repo, "rev-parse", "--verify", "--quiet", ref).returncode:
         sys.exit(f"{repo} has no {ref}: clone the tier repo there and fetch")
+    if prefix and not git(repo, "ls-tree", "--name-only", ref, prefix).stdout.strip():
+        sys.exit(f"{repo} has no folder {prefix!r} on {ref}: check the tier's prefix")
+    # The tier's rules live in the tier's own folder.
+    rules = f"{prefix}/morpheus.toml" if prefix else "morpheus.toml"
     policy = {}
-    if git(repo, "ls-tree", "--name-only", ref, "morpheus.toml").stdout.strip():
-        policy = tomllib.loads(git(repo, "show", f"{ref}:morpheus.toml").stdout)
-    return policy | user | {"repo": repo, "base": base, "deny": policy.get("deny", []) + user.get("deny", [])}
+    if git(repo, "ls-tree", "--name-only", ref, rules).stdout.strip():
+        policy = tomllib.loads(git(repo, "show", f"{ref}:{rules}").stdout)
+    return policy | user | {"repo": repo, "base": base, "prefix": prefix, "dir": os.path.join(repo, prefix) if prefix else repo,
+                            "deny": policy.get("deny", []) + user.get("deny", [])}
 
 
 def clip(s):
@@ -195,17 +205,61 @@ def memory_files(src):
         yield name, Path(path).read_text(errors="replace")
 
 
-def run(tier, out):
+def deny_patterns(tier):
+    return [re.compile(p) for p in BUILTIN_DENY + tier.get("deny", [])] + [re.compile(re.escape(m)) for m in DREAM_MARKERS]
+
+
+def empty_out(out):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         sys.exit(f"{out} is not empty: another dream may be running, or remove it")
+    return out
+
+
+def run_notes(tier, out, paths):
+    """Copy the named notes of the tier's repo, from origin/<base>, into out/notes, dropping any
+    that match a deny pattern. A path in the tier's prefix is refused: the wiki is not its own source."""
+    out = empty_out(out)
+    repo, ref, prefix = tier["repo"], f"origin/{tier['base']}", tier.get("prefix", "")
+    files = []
+    for p in paths:
+        p = p.strip("/")
+        if not prefix or p == prefix or p.startswith(prefix + "/") or prefix.startswith(p + "/") or not p:
+            sys.exit(f"{p or '/'}: notes come from the repo outside the tier's prefix ({prefix or 'the whole repo'})")
+        found = git(repo, "ls-tree", "-r", "--name-only", ref, "--", p).stdout.splitlines()
+        if not found:
+            sys.exit(f"{p}: not in {repo} on {ref}")
+        files += found
+    (out / "notes").mkdir(parents=True)
+    deny = deny_patterns(tier)
+    notes, dropped = [], {}
+    for path in sorted(set(files)):
+        raw = subprocess.run(["git", "-C", repo, "show", f"{ref}:{path}"], capture_output=True).stdout
+        if b"\0" in raw:
+            continue  # an image or other binary file: nothing to read
+        text = raw.decode(errors="replace")
+        hit = next((d.pattern for d in deny if d.search(text)), None)
+        if hit:
+            dropped[hit] = dropped.get(hit, 0) + 1
+            continue
+        dest = out / "notes" / path  # keeps the note's path, which pages cite
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(text)
+        notes.append(path)
+    manifest = {"kept": [], "memory": [], "notes": notes, "dropped": sum(dropped.values()), "dropped_by_pattern": dropped}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    return manifest
+
+
+def run(tier, out):
+    out = empty_out(out)
     if tier.get("prepare"):
         r = subprocess.run(tier["prepare"], shell=True)
         if r.returncode:
             sys.exit(f"prepare exited {r.returncode}; nothing written")
     (out / "sessions").mkdir(parents=True, exist_ok=True)
     (out / "memory").mkdir(exist_ok=True)
-    deny = [re.compile(p) for p in BUILTIN_DENY + tier.get("deny", [])] + [re.compile(re.escape(m)) for m in DREAM_MARKERS]
+    deny = deny_patterns(tier)
     since = time.time() - tier.get("max_age_days", 7) * 86400
     kept, memory, dropped = [], [], {}
 
@@ -233,7 +287,7 @@ def run(tier, out):
             (out / "sessions" / f"{sid}.md").write_text(
                 f"# {sid}\ncwd: {meta.get('cwd')}\nfrom: {meta.get('start')}\nto: {meta.get('end')}\n\n{text}\n")
             kept.append({"id": sid, **meta})
-    manifest = {"kept": kept, "memory": memory, "dropped": sum(dropped.values()), "dropped_by_pattern": dropped}
+    manifest = {"kept": kept, "memory": memory, "notes": [], "dropped": sum(dropped.values()), "dropped_by_pattern": dropped}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest
 
@@ -245,10 +299,16 @@ def main():
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--out")
     g.add_argument("--show", action="store_true", help="print the tier's merged config as JSON and exit")
+    ap.add_argument("--notes", nargs="+", metavar="PATH",
+                    help="for an ingest: copy these notes (paths from the repo's root) instead of the sources")
     a = ap.parse_args()
     t = load_tier(a.config, a.tier)
     if a.show:
         print(json.dumps(t, indent=2))
+        return
+    if a.notes:
+        m = run_notes(t, os.path.expanduser(a.out), a.notes)
+        print(f"kept {len(m['notes'])} notes; dropped {m['dropped']}")
         return
     m = run(t, os.path.expanduser(a.out))
     print(f"kept {len(m['kept'])} sessions and {len(m['memory'])} memory files; dropped {m['dropped']}")

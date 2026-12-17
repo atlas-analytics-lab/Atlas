@@ -60,3 +60,15 @@ def test_branches_from_fresh_origin(tmp_path):
     cfg = config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\n')
     assert branch(cfg, "--kind", "remember", "--slug", "x").returncode == 0
     assert (clone / "new.md").exists()
+
+
+def test_lint_and_ingest_branches(tmp_path):
+    clone = tier_clone(tmp_path, None)
+    cfg = config(tmp_path, f'[tiers.org]\nrepo = "{clone}"\n')
+    r = branch(cfg, "--kind", "lint")
+    assert r.returncode == 0 and r.stdout.strip() == f"lint/org-{datetime.date.today().isoformat()}", r.stderr
+    subprocess.run(["git", "-C", str(clone), "switch", "-q", "trunk"], check=True)
+    r = branch(cfg, "--kind", "ingest")
+    assert r.returncode == 1 and "--kind ingest needs --slug" in r.stderr
+    r = branch(cfg, "--kind", "ingest", "--slug", "reading-notes")
+    assert r.returncode == 0 and r.stdout.strip() == "ingest/reading-notes" == current(clone), r.stderr
