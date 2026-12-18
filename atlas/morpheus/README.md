@@ -29,12 +29,15 @@ or notes behind each change.
 A tier is a wiki in plain markdown: a short `INDEX.md` loaded into every session, a page per
 project, and topic pages read on demand, linked by markdown links or `[[wikilinks]]`. Agents keep
 it with four kinds of PR: `dream:` (from recent sessions), `ingest:` (from notes the user names),
-`lint:` (the tier's health) and `remember:` (one fact). See [CONVENTIONS.md](CONVENTIONS.md) and
+`lint:` (the tier's health) and `remember:` (one fact). See [CONVENTIONS.md](skills/dream/references/CONVENTIONS.md) and
 [example/](example/).
 
 ## What's here
 
-- `skills/dream/`: the dream skill, and its scripts:
+- `skills/dream/`: the dream skill, an ICM workspace. `SKILL.md` is the entry, and `CONTEXT.md`
+  routes to six numbered stages for a dream (`01_setup` to `06_pr`) and to the `ingest/`, `lint/`
+  and `setup/` routes, each with its own contract. A run writes one folder per stage under
+  `~/.cache/morpheus/`. Its rules are in `references/`, and its scripts:
   - `scripts/filter.py` copies a tier's allowed sessions and memory files, or for an ingest the
     notes named, into a work dir. It drops any session or file that matches the tier's deny
     patterns, before the model sees anything.
@@ -50,7 +53,7 @@ it with four kinds of PR: `dream:` (from recent sessions), `ingest:` (from notes
     commit that doesn't start with the kind, and a change outside the tier's folder. Given the
     filter's `manifest.json`, it starts the PR body with the filter's counts.
 - `skills/remember/`: proposes one topic to a tier as a small PR, from inside a session.
-- `morpheus.toml.example`: each user's config, one table per tier: the clone and the tier's
+- `skills/dream/references/morpheus.toml.example`: each user's config, one table per tier: the clone and the tier's
   folder in it, sources, an optional prepare command, the PR command.
 - `example/morpheus.toml`: a tier's own rules, kept in the tier's folder: deny patterns, model
   hint, INDEX line limit, whether the tier is self-contained. Everyone who dreams the tier gets
@@ -73,9 +76,9 @@ The scripts use only the Python standard library (3.11 or later) and run with `u
    For OpenCode, Codex and others: `npx skills add atlas-analytics-lab/Atlas -g`.
 5. Put the tier's rules in its folder: copy `example/morpheus.toml` there and merge it by PR. The filter reads it from `origin/<base>`, so a dream branch can't change it.
 6. For each user who runs dream, ask an agent to "set up morpheus for org". The dream skill's
-   **Set up a tier** clones the repo, proposes sources and a PR command, and writes
+   `setup/` route clones the repo, proposes sources and a PR command, and writes
    `~/.config/morpheus/morpheus.toml` (or `$MORPHEUS_CONFIG`). To write it by hand, start from
-   `morpheus.toml.example`. Give `repo` its own clone (not the checkout agents read), with a
+   `skills/dream/references/morpheus.toml.example`. Give `repo` its own clone (not the checkout agents read), with a
    remote the PR command can push to: a fork, or a review ref. Set `prefix` when the tier is a
    folder of the repo.
 

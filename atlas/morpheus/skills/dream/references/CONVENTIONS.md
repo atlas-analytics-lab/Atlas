@@ -100,6 +100,6 @@ every commit's subject start with it:
 A PR on a tier that is a folder changes files only in that folder. Git history is the tier's
 log: `git log -- <prefix>` lists every change, and each PR says where it came from.
 
-Before opening a PR, run `uv run skills/dream/scripts/check.py <tier folder> --root <repo>`
+Before opening a PR, run the dream skill's `scripts/check.py <tier folder> --root <repo>`
 (leave out `--root` when the tier is the whole repo; a self-contained tier ignores it). `open_pr.py` refuses a PR whose title,
 commits or files break these rules.
